@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>돼지 수박 먹방 게임</title>
+
+    <style>
+
+        body {
+
+            margin: 0;
+
+            padding: 0;
+
+            background: #87CEEB;
+
+            font-family: 'Comic Sans MS', cursive;
+
+            overflow: hidden;
+
+            touch-action: none;
+
+        }
+
+        canvas {
+
+            display: block;
+
+            margin: 0 auto;
+
+            background: linear-gradient(#87CEEB, #E0F7FA);
+
+        }
+
+        #score {
+
+            position: absolute;
+
+            top: 20px;
+
+            left: 50%;
+
+            transform: translateX(-50%);
+
+            font-size: 32px;
+
+            color: white;
+
+            text-shadow: 3px 3px 0 #000;
+
+            z-index: 10;
+
+            pointer-events: none;
+
+        }
+
+        #startScreen {
+
+            position: absolute;
+
+            top: 0; left: 0; right: 0; bottom: 0;
+
+            background: rgba(0,0,0,0.7);
+
+            display: flex;
+
+            flex-direction: column;
+
+            align-items: center;
+
+            justify-content: center;
+
+            color: white;
+
+            z-index: 20;
+
+        }
+
+        button {
+
+            margin-top: 30px;
+
+            padding: 15px 40px;
+
+            font-size: 28px;
+
+            background: #ff6b6b;
+
+            color: white;
+
+            border: none;
+
+            border-radius: 50px;
+
+            cursor: pointer;
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div id="score">수박 먹은 개수: 0</div>
+
+    <canvas id="game"></canvas>
+
+    <div id="startScreen">
+
+        <h1 style="font-size: 48px; margin: 0;">🐷 수박 먹방 돼지 🐷</h1>
+
+        <p style="font-size: 24px; margin: 20px 0;">화면 아무 곳이나 터치하면<br>돼지가 수박을 먹어요!</p>
+
+        <button onclick="startGame()">게임 시작!</button>
+
+    </div>
+
+    <script>
+
+        const canvas = document.getElementById('game');
+
+        const ctx = canvas.getContext('2d');
+
+        const scoreElement = document.getElementById('score');
+
+        
+
+        let width, height;
+
+        let score = 0;
+
+        let pig = { x: 0, y: 0, mouthOpen: 0, eating: false };
+
+        let watermelon = { x: 0, y: 0, size: 60, eaten: false };
+
+        let particles = [];
+
+        let gameRunning = false;
+
+        function resize() {
+
+            width = window.innerWidth;
+
+            height = window.innerHeight;
+
+            canvas.width = width;
+
+            canvas.height = height;
+
+            
+
+            pig.x = width / 2;
+
+            pig.y = height * 0.65;
+
+            
+
+            if (!watermelon.eaten) {
+
+                spawnWatermelon();
+
+            }
+
+        }
+
+        function spawnWatermelon() {
+
+            watermelon.x = 100 + Math.random() * (width - 200);
+
+            watermelon.y = 100 + Math.random()  (height  0.4);
+
+            watermelon.size = 50 + Math.random() * 30;
+
+            watermelon.eaten = false;
+
+        }
+
+        function createParticles(x, y) {
+
+            for (let i = 0; i < 25; i++) {
+
+                particles.push({
+
+                    x: x,
+
+                    y: y,
+
+                    vx: (Math.random() - 0.5) * 8,
+
+                    vy: (Math.random() - 0.5) * 8 - 2,
+
+                    size: 6 + Math.random() * 8,
+
+                    life: 40,
+
+                    color: ['#ff4444', '#ffdd44', '#44ff44'][Math.floor(Math.random()*3)]
+
+                });
+
+            }
+
+        }
+
+        function drawPig() {
+
+            ctx.save();
+
+            ctx.translate(pig.x, pig.y);
+
+            
+
+            // 몸통
+
+            ctx.fillStyle = '#ff9999';
+
+            ctx.beginPath();
+
+            ctx.ellipse(0, 0, 70, 55, 0, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            
+
+            // 배
+
+            ctx.fillStyle = '#ffb3b3';
+
+            ctx.beginPath();
+
+            ctx.ellipse(0, 10, 45, 35, 0, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            
+
+            // 머리
+
+            ctx.fillStyle = '#ff9999';
+
+            ctx.beginPath();
+
+            ctx.arc(45, -25, 38, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            
+
+            // 귀
+
+            ctx.fillStyle = '#ff7777';
+
+            ctx.beginPath();
+
+            ctx.moveTo(25, -55);
+
+            ctx.lineTo(15, -75);
+
+            ctx.lineTo(40, -70);
+
+            ctx.fill();
+
+            
+
+            ctx.beginPath();
+
+            ctx.moveTo(65, -55);
+
+            ctx.lineTo(80, -72);
+
+            ctx.lineTo(55, -70);
+
+            ctx.fill();
+
+            
+
+            // 코
+
+            ctx.fillStyle = '#ff6666';
+
+            ctx.beginPath();
+
+            ctx.ellipse(75, -25, 22, 15, 0, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            
+
+            // 코 구멍
+
+            ctx.fillStyle = '#000';
+
+            ctx.beginPath();
+
+            ctx.arc(68, -28, 5, 0, Math.PI * 2);
+
+            ctx.arc(82, -28, 5, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            
+
+            // 눈
+
+            ctx.fillStyle = '#000';
+
+            ctx.beginPath();
+
+            ctx.arc(55, -32, 7, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            ctx.beginPath();
+
+            ctx.arc(75, -32, 7, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            
+
+            // 눈동자
+
+            ctx.fillStyle = '#fff';
+
+            ctx.beginPath();
+
+            ctx.arc(57, -31, 3, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            ctx.beginPath();
+
+            ctx.arc(77, -31, 3, 0, Math.PI * 2);
+
+            ctx.fill();
+
+            
+
+            // 입 (먹는 애니메이션)
+
+            ctx.strokeStyle = '#000';
+
+            ctx.lineWidth = 6;
+
+            ctx.beginPath();
+
+            
+
+            if (pig.mouthOpen > 0) {
+
+                // 입 벌림
+
+                ctx.arc(75, -15, 18, 0.3, Math.PI - 0.3);
+
+            } else {
+
+                ctx.arc(75, -15, 18, 0.6, Math.PI - 0.6);
+
+            }
+
+            ctx.stroke();
+
+            
+
+            ctx.restore();
+
+        }
+
+        function drawWatermelon() {
+
+            if (watermelon.eaten) return;
+
+            
+
+            ctx.save();
+
+            ctx.translate(watermelon.x, watermelon.y);
